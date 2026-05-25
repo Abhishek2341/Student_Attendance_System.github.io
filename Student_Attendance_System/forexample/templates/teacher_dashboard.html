@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Teacher Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="dashboard-container">
+    <header>
+      <h2>👩‍🏫 Welcome, {{ session['user']['name'] }} (Teacher)</h2>
+      <a href="/logout" class="logout-btn">Logout</a>
+    </header>
+
+    <section class="lectures-section">
+      <h3>Your Lectures</h3>
+      <table class="lecture-table">
+        <tr>
+          <th>Title</th>
+          <th>Date & Time</th>
+          <th>Attendance</th>
+          <th>Action</th>
+        </tr>
+        {% for lec in lectures %}
+        <tr>
+          <td>{{ lec[1] }}</td>
+          <td>{{ lec[2] }}</td>
+          <td>
+            {% if lec[3] == 1 %}
+              ✅ Open since {{ lec[4] }}
+            {% else %}
+              <a href="/open_attendance/{{ lec[0] }}" class="btn btn-green">Permit Attendance</a>
+            {% endif %}
+          </td>
+          <td>
+            <a href="/delete_lecture/{{ lec[0] }}" class="btn btn-red">Delete</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4">No lectures yet.</td></tr>
+        {% endfor %}
+      </table>
+    </section>
+
+    <section class="add-lecture-section">
+      <h3>Add a New Lecture</h3>
+      <form method="POST" class="add-lecture-form">
+        <input type="text" name="lectureTitle" placeholder="Enter lecture title" required>
+        <input type="datetime-local" name="lectureDate" required>
+        <button type="submit" class="btn btn-blue">Add Lecture</button>
+      </form>
+    </section>
+  </div>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="dashboard-container">
+    <header>
+      <h2>🎓 Welcome, {{ session['user']['name'] }} (Student)</h2>
+      <a href="/logout" class="logout-btn">Logout</a>
+    </header>
+
+    <!-- Available Lectures -->
+    <section class="lectures-section">
+      <h3>📚 Available Lectures</h3>
+      <table class="lecture-table">
+        <tr>
+          <th>Title</th>
+          <th>Date</th>
+          <th>Attendance</th>
+        </tr>
+        {% for lec in lectures %}
+        <tr>
+          <td>{{ lec[1] }}</td>
+          <td>{{ lec[2] }}</td>
+          <td>
+            {% if lec[3] == 1 %}
+              <button id="btn-{{ lec[0] }}" onclick="openCamera('{{ lec[0] }}')" class="btn btn-green">
+                Mark Attendance
+              </button>
+            {% else %}
+              <span class="status-closed">❌ Closed</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3">No lectures available.</td></tr>
+        {% endfor %}
+      </table>
+    </section>
+
+    <!-- Attendance Chart -->
+    <section class="attendance-box">
+      <h3>📊 Attendance Overview</h3>
+      <img src="{{ url_for('attendance_chart') }}" alt="Attendance Chart">
+    </section>
+  </div>
+
+  <!-- Webcam Modal -->
+  <div id="cameraModal" class="camera-modal">
+    <div class="camera-content">
+      <video id="video" autoplay></video>
+      <canvas id="canvas"></canvas>
+      <div class="camera-buttons">
+        <button onclick="captureImage()" class="btn btn-blue">📸 Capture</button>
+        <button onclick="closeCamera()" class="btn btn-red">✖ Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  let currentLecture = null;
+
+  function openCamera(lectureId) {
+    currentLecture = lectureId;
+    document.getElementById("cameraModal").style.display = "flex";
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(stream => {
+        document.getElementById("video").srcObject = stream;
+      })
+      .catch(err => alert("Camera access denied: " + err));
+  }
+
+  function closeCamera() {
+    document.getElementById("cameraModal").style.display = "none";
+  }
+
+  function captureImage() {
+    let video = document.getElementById("video");
+    let canvas = document.getElementById("canvas");
+    let context = canvas.getContext("2d");
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    let imageData = canvas.toDataURL("image/png");
+  
+
+  fetch(`/student/mark_attendance_face/${currentLecture}`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ image: imageData })
+})
+.then(res => res.json())
+.then(data => {
+  alert(data.message);
+
+  // Only mark if attendance is successful
+  if (data.success) {  
+    let btn = document.getElementById("btn-" + currentLecture);
+    if (btn) {
+      btn.innerHTML = "✅ Marked";
+      btn.disabled = true;
+    }
+  }
+      closeCamera();
+
+      //Refresh chart after marking
+      let chartImg = document.querySelector('.attendance-box img');
+      if (chartImg) {
+       chartImg.src = chartImg.src.split('?')[0] + '?t=' + new Date().getTime();
+      }
+})
+.catch(err => {
+  console.error("Error:", err);
+  alert("Something went wrong. Please try again.");
+});
+  }
+   
+  </script>
+</body>
+</html>
